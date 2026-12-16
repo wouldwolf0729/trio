@@ -180,11 +180,27 @@ var DEAL={3:[9,9],4:[7,8],5:[6,6],6:[5,6]}; /* [hand, center] */
 var TEAM_COLORS=["#c2185b","#00897b","#3949ab"];
 var TEAM_NAMES=["A 隊","B 隊","C 隊"];
 var BOT_NAMES=["小骷髏","萬壽菊","月亮貓","紙花靈","夜市燈","糖骷髏"];
+/* Bot difficulty: record = chance to remember a publicly revealed card,
+   forget = chance to drop each remembered card per turn change.
+   Bots only ever use their own hand plus publicly revealed cards. */
+var DIFFS={
+easy:{label:"簡單",record:0.08,forget:0.35,depth:false,retain:false,smart:false,random:0.92,
+desc:"幾乎不記翻過的牌，翻牌大多隨機，適合新手練習。"},
+medium:{label:"中等",record:0.94,forget:0.015,depth:false,retain:false,smart:false,random:0,
+desc:"記得住一部分翻過的牌，會找已知的相同數字，偶爾忘記。"},
+hard:{label:"困難",record:0.9,forget:0.01,depth:true,retain:true,smart:true,random:0.08,
+desc:"記住大部分公開翻過的位置，會用最小／最大牌的範圍與剩餘張數推理。"},
+expert:{label:"專家",record:1,forget:0,depth:true,retain:true,smart:true,random:0,
+desc:"完整記住所有公開資訊，精算三重奏、7 與相連勝利路線，也會阻擋對手。"}};
+var DIFF_ITEMS=[{v:"easy",label:"簡單"},{v:"medium",label:"中等"},
+{v:"hard",label:"困難"},{v:"expert",label:"專家"}];
+function diffCfgOf(d){return DIFFS[d]||DIFFS.medium;}
+function diffLabel(d){return diffCfgOf(d).label;}
 var AVATAR_COLORS=["#c2185b","#00897b","#3949ab","#e65100","#7b1fa2","#2e7d32"];
 
 /* ============ client state ============ */
 var C={screen:"home",view:null,isHost:false,solo:false,code:"",peer:null,conn:null,
-error:"",confirm:null,form:{name:"",joinCode:"",soloTotal:4,soloMode:"beginner",soloTeam:false},
+error:"",confirm:null,form:{name:"",joinCode:"",soloTotal:4,soloMode:"beginner",soloTeam:false,soloDiff:"medium"},
 busy:false};
 var H=null; /* host authoritative state */
 var conns={}; /* peerId -> {conn, seatUid} (host only) */
@@ -223,7 +239,9 @@ function trioChip(v){
 return '<span class="trio-chip" style="background:'+COLORS[v]+'"><span class="dots">●●●</span>'+v+
 (LINKS[v].length?' <span style="font-weight:700;font-size:.75rem">連 '+LINKS[v].join("・")+"</span>":"")+"</span>";}
 /* ============ host: lobby ============ */
+function newMemory(){return{center:{},extreme:{},hand:{}};}
 function newHost(code,name,settings,solo){
+if(!DIFFS[settings.diff])settings.diff="medium";
 H={code:code,solo:!!solo,settings:settings,phase:"lobby",game:null,countdown:null,
 cdTimer:null,botTimer:null,lockTimer:null,token:0,
 seats:[{uid:uid(),name:name,bot:false,host:true,connected:true,ready:false}]};
@@ -257,6 +275,7 @@ if(patch.total!=null)s.total=patch.total;
 if(patch.mode)s.mode=patch.mode;
 if(patch.team!=null)s.team=!!patch.team;
 if(patch.bots!=null)s.bots=patch.bots;
+if(patch.diff&&DIFFS[patch.diff])s.diff=patch.diff;
 if(s.team&&s.total!==4&&s.total!==6)s.total=4;
 s.total=Math.max(3,Math.min(6,s.total));
 if(s.total<humans().length)s.total=humans().length;
@@ -283,7 +302,7 @@ var starter=Math.floor(Math.random()*n);
 H.game={hands:hands,center:center,trios:H.seats.map(function(){return[];}),
 turn:starter,pendingTurn:starter,revealed:[],lock:false,winner:null,winText:"",
 swapTeams:[],swapSel:{},log:[],event:"",eventKind:"",memory:{}};
-H.seats.forEach(function(s,i){if(s.bot||!s.connected)H.game.memory[i]={center:{},extreme:{}};});
+H.seats.forEach(function(s,i){if(s.bot||!s.connected)H.game.memory[i]=newMemory();});
 logEvent("遊戲開始！"+H.seats[starter].name+" 先手，順時針進行。");
 if(H.settings.team){H.phase="swap";
 H.game.swapTeams=[];for(var t=0;t<n/2;t++)H.game.swapTeams.push(t);
@@ -318,17 +337,50 @@ function srcValue(src){var g=H.game;
 return src.kind==="center"?g.center[src.idx]:
 (src.side==="min"?g.hands[src.seat][src.depth||0]:
 g.hands[src.seat][g.hands[src.seat].length-1-(src.depth||0)]);}
+function botDiff(){return diffCfgOf(H.settings.diff);}
 function recordMemory(src,val){
-var g=H.game;Object.keys(g.memory).forEach(function(bi){
-if(Math.random()<0.06)return; /* imperfect memory */
-if(src.kind==="center")g.memory[bi].center[src.idx]=val;
-else if(!src.depth)g.memory[bi].extreme[src.seat+"_"+src.side]=val;});}
+var g=H.game,cfg=botDiff();
+Object.keys(g.memory).forEach(function(bi){
+if(Math.random()>=cfg.record)return; /* imperfect memory, by difficulty */
+var m=g.memory[bi];if(!m.hand)m.hand={};
+if(src.kind==="center")m.center[src.idx]=val;
+else{if(!src.depth)m.extreme[src.seat+"_"+src.side]=val;
+if(cfg.depth)m.hand[src.seat+"_"+src.side+"_"+(src.depth||0)]=val;}});}
 function forgetMemory(){
-var g=H.game;Object.keys(g.memory).forEach(function(bi){var m=g.memory[bi];
-Object.keys(m.center).forEach(function(k){if(Math.random()<0.015)delete m.center[k];});
-Object.keys(m.extreme).forEach(function(k){if(Math.random()<0.015)delete m.extreme[k];});});}
+var g=H.game,p=botDiff().forget;if(!p)return;
+Object.keys(g.memory).forEach(function(bi){var m=g.memory[bi];if(!m.hand)m.hand={};
+["center","extreme","hand"].forEach(function(k){
+Object.keys(m[k]).forEach(function(key){if(Math.random()<p)delete m[k][key];});});});}
 function clearExtremeMemory(){var g=H.game;
-Object.keys(g.memory).forEach(function(bi){g.memory[bi].extreme={};});}
+Object.keys(g.memory).forEach(function(bi){g.memory[bi].extreme={};g.memory[bi].hand={};});}
+function clearSeatMemory(seatList){var g=H.game;
+Object.keys(g.memory).forEach(function(bi){var m=g.memory[bi];if(!m.hand)m.hand={};
+seatList.forEach(function(si){
+delete m.extreme[si+"_min"];delete m.extreme[si+"_max"];
+Object.keys(m.hand).forEach(function(k){
+if(k.indexOf(si+"_")===0)delete m.hand[k];});});});}
+/* Hard/expert: after a trio is taken from some hands, the other hands are
+   unchanged and the taken-from hands keep their remaining known cards,
+   shifted to their new depths. Easy/medium forget all hand extremes. */
+function memoryAfterCollect(sides,oldLens){
+if(!botDiff().retain){clearExtremeMemory();return;}
+var g=H.game;
+Object.keys(g.memory).forEach(function(bi){var m=g.memory[bi];if(!m.hand)m.hand={};
+var newHand={};
+Object.keys(m.hand).forEach(function(k){
+var parts=k.split("_"),si=+parts[0],side=parts[1],depth=+parts[2],val=m.hand[k];
+if(!sides[si]){newHand[k]=val;return;}
+var a=sides[si].min,b=sides[si].max,oldLen=oldLens[si];
+var idx=side==="min"?depth:oldLen-1-depth;
+if(idx<a||idx>oldLen-1-b)return; /* that card was collected */
+var newIdx=idx-a,newLen=oldLen-a-b;
+newHand[si+"_min_"+newIdx]=val;
+newHand[si+"_max_"+(newLen-1-newIdx)]=val;});
+m.hand=newHand;
+Object.keys(sides).forEach(function(si){
+delete m.extreme[si+"_min"];delete m.extreme[si+"_max"];
+if(m.hand[si+"_min_0"]!=null)m.extreme[si+"_min"]=m.hand[si+"_min_0"];
+if(m.hand[si+"_max_0"]!=null)m.extreme[si+"_max"]=m.hand[si+"_max_0"];});});}
 
 function hostReveal(seatIdx,src){
 if(!H||H.phase!=="play")return;var g=H.game;
@@ -374,9 +426,11 @@ g.revealed.forEach(function(r){
 if(r.src.kind==="center"){g.center[r.src.idx]=null;
 Object.keys(g.memory).forEach(function(bi){delete g.memory[bi].center[r.src.idx];});}
 else{var sd0=sides[r.src.seat]=sides[r.src.seat]||{min:0,max:0};sd0[r.src.side]++;}});
+var oldLens={};
 Object.keys(sides).forEach(function(si){var h=g.hands[si],sd=sides[si];
+oldLens[si]=h.length;
 g.hands[si]=h.slice(sd.min,h.length-sd.max);});
-clearExtremeMemory();
+memoryAfterCollect(sides,oldLens);
 g.trios[seatIdx].push(val);
 var who=H.seats[seatIdx].name,t=teamOf(seatIdx);
 logEvent(who+" 收集到 "+val+" 的三重奏！");
@@ -413,8 +467,9 @@ broadcast();scheduleBots();}},1700);}
 function hostSwapPick(seatIdx,index){
 if(!H||H.phase!=="swap")return;var g=H.game,t=teamOf(seatIdx);
 if(g.swapTeams.indexOf(t)<0)return;
-if(index<0||index>=g.hands[seatIdx].length)return;
-g.swapSel[seatIdx]=index;
+if(g.hands[seatIdx].length&&(index<0||index>=g.hands[seatIdx].length))return;
+/* An empty hand counts as picked, so the team can finish swapping. */
+g.swapSel[seatIdx]=g.hands[seatIdx].length?index:0;
 var mem=teamMembers(t);
 if(mem.every(function(i){return g.swapSel[i]!=null||g.hands[i].length===0;})){
 var a=mem[0],b=mem[1];
@@ -425,7 +480,8 @@ g.hands[a].push(cb);g.hands[b].push(ca);
 g.hands[a].sort(function(x,y){return x-y;});g.hands[b].sort(function(x,y){return x-y;});}
 delete g.swapSel[a];delete g.swapSel[b];
 g.swapTeams=g.swapTeams.filter(function(x){return x!==t;});
-clearExtremeMemory();
+/* Only the swapping hands changed; hard/expert keep remembering the rest. */
+if(botDiff().retain)clearSeatMemory(mem);else clearExtremeMemory();
 logEvent(TEAM_NAMES[t]+" 交換完成。");
 if(g.swapTeams.length===0){H.phase="play";g.turn=g.pendingTurn;forgetMemory();
 setEvent("交換完成。"+H.seats[g.turn].name+" 的回合：翻第一張牌。","");}}
@@ -451,26 +507,65 @@ if(isBotControlled(i)&&H.game.swapSel[i]==null&&H.game.hands[i].length)pending.p
 if(pending.length)H.botTimer=setTimeout(function(){
 if(!H||H.token!==tok||H.phase!=="swap")return;
 pending.forEach(function(i){if(H.game.swapSel[i]==null)
-hostSwapPick(i,Math.floor(Math.random()*H.game.hands[i].length));});},800);}}
+hostSwapPick(i,botSwapPick(i));});},800);}}
+function botSwapPick(seatIdx){
+var g=H.game,hand=g.hands[seatIdx];
+if(!hand.length)return 0;
+function rnd(){return Math.floor(Math.random()*hand.length);}
+if(!botDiff().smart)return rnd(); /* easy/medium: random swap */
+if(!g.memory[seatIdx])g.memory[seatIdx]=newMemory();
+var mem=g.memory[seatIdx];if(!mem.hand)mem.hand={};
+var mate=teamMembers(teamOf(seatIdx)).filter(function(i){return i!==seatIdx;})[0];
+var mateExtremes=mate==null?[]:[mem.extreme[mate+"_min"],mem.extreme[mate+"_max"]];
+var myTrios=teamTrios(teamOf(seatIdx));
+var counts={};hand.forEach(function(v){counts[v]=(counts[v]||0)+1;});
+var best=0,bestScore=-1e9;
+hand.forEach(function(v,idx){
+var score=0;
+if(counts[v]>=3)score-=80;else if(counts[v]===2)score-=45;else score+=20;
+if(mateExtremes.indexOf(v)>=0)score+=35; /* teammate may pair it up */
+var needed=myTrios.some(function(t){return LINKS[t].indexOf(v)>=0;});
+if(H.settings.mode==="advanced"&&needed&&mateExtremes.indexOf(v)<0)score-=10;
+if(v===7&&counts[v]===1&&mateExtremes.indexOf(7)<0)score-=5;
+/* Opponents who remember my revealed extremes would know this card moved. */
+if(idx===0&&mem.extreme[seatIdx+"_min"]===v)score-=18;
+if(idx===hand.length-1&&mem.extreme[seatIdx+"_max"]===v)score-=18;
+score+=Math.random()*(H.settings.diff==="hard"?14:2);
+if(score>bestScore){bestScore=score;best=idx;}});
+return best;}
 function botReveal(seatIdx){
 var g=H.game,srcs=validSources();if(!srcs.length)return;
-if(!g.memory[seatIdx])g.memory[seatIdx]={center:{},extreme:{}};
-var mem=g.memory[seatIdx];
-function known(s){
-if(s.kind==="hand"&&s.seat===seatIdx)return srcValue(s);
-if(s.kind==="center")return mem.center[s.idx];
-if(s.depth)return undefined;
-return mem.extreme[s.seat+"_"+s.side];}
+if(!g.memory[seatIdx])g.memory[seatIdx]=newMemory();
+var mem=g.memory[seatIdx];if(!mem.hand)mem.hand={};
+var cfg=botDiff();
 function pick(arr){return arr[Math.floor(Math.random()*arr.length)];}
-function plausible(s,v){
-if(s.kind!=="hand")return true;
+/* Easy bots mostly flip at random and barely remember anything. */
+if(cfg.random&&Math.random()<cfg.random&&
+(H.settings.diff==="easy"||!g.revealed.length)){hostReveal(seatIdx,pick(srcs));return;}
+function handLen(seat){return g.hands[seat].length;} /* hand counts are public */
+function canonIdx(s){return s.side==="min"?(s.depth||0):handLen(s.seat)-1-(s.depth||0);}
+function known(s){
+if(s.kind==="hand"&&s.seat===seatIdx)return srcValue(s); /* own hand */
+if(s.kind==="center")return mem.center[s.idx];
+var idx=canonIdx(s),len=handLen(s.seat);
+var a=mem.hand[s.seat+"_min_"+idx];
+if(a!=null)return a;
+var b=mem.hand[s.seat+"_max_"+(len-1-idx)];
+if(b!=null)return b;
+if(idx===0)return mem.extreme[s.seat+"_min"];
+if(idx===len-1)return mem.extreme[s.seat+"_max"];
+return undefined;}
+if(!cfg.smart){
+/* Medium: the original bot — partial memory, finds known matches,
+   otherwise guesses by size (small from minima, large from maxima). */
+function plausibleM(s,v){
+if(s.kind!=="hand"||s.seat===seatIdx)return true;
 var mn=mem.extreme[s.seat+"_min"],mx=mem.extreme[s.seat+"_max"];
-if(s.seat===seatIdx)return true;
 if(mn!=null&&mn>v)return false;
 if(mx!=null&&mx<v)return false;
 return true;}
-function guessFor(v){
-var unknown=srcs.filter(function(s){return known(s)==null&&plausible(s,v);});
+function guessForM(v){
+var unknown=srcs.filter(function(s){return known(s)==null&&plausibleM(s,v);});
 if(!unknown.length)unknown=srcs.filter(function(s){return known(s)==null;});
 if(!unknown.length)return pick(srcs);
 var pref;
@@ -478,23 +573,195 @@ if(v<=4)pref=unknown.filter(function(s){return s.kind==="hand"&&s.side==="min";}
 else if(v>=9)pref=unknown.filter(function(s){return s.kind==="hand"&&s.side==="max";});
 else pref=unknown.filter(function(s){return s.kind==="center";});
 return pick(pref.length&&Math.random()<0.85?pref:unknown);}
+var choiceM=null;
+if(g.revealed.length){
+var vM=g.revealed[0].value;
+var sureM=srcs.filter(function(s){return known(s)===vM;});
+choiceM=sureM.length?pick(sureM):guessForM(vM);}
+else{
+var countsM={},byValM={};
+srcs.forEach(function(s){var kv=known(s);if(kv!=null){
+countsM[kv]=(countsM[kv]||0)+1;(byValM[kv]=byValM[kv]||[]).push(s);}});
+var bestVM=null,bestCM=1;
+Object.keys(countsM).forEach(function(v){if(countsM[v]>bestCM){bestCM=countsM[v];bestVM=v;}});
+if(bestVM!=null)choiceM=pick(byValM[bestVM]);
+else{
+var unknownM=srcs.filter(function(s){return known(s)==null;});
+var extremesM=unknownM.filter(function(s){return s.kind==="hand";});
+choiceM=extremesM.length&&Math.random()<0.8?pick(extremesM):
+(unknownM.length?pick(unknownM):pick(srcs));}}
+hostReveal(seatIdx,choiceM);return;}
+/* ---- Hard / expert: inference from public information only ----
+   Own hand, publicly revealed cards (remembered), collected trios and
+   public hand counts. Never reads other hands or face-down center cards. */
+var collected={};
+g.trios.forEach(function(list){list.forEach(function(v){collected[v]=1;});});
+var ownCounts={};
+g.hands[seatIdx].forEach(function(v){ownCounts[v]=(ownCounts[v]||0)+1;});
+var revealedCount={},revealedOwn={},revealedKeys={};
+g.revealed.forEach(function(r){revealedCount[r.value]=(revealedCount[r.value]||0)+1;
+if(r.src.kind==="hand"&&r.src.seat===seatIdx)
+revealedOwn[r.value]=(revealedOwn[r.value]||0)+1;
+revealedKeys[r.src.kind==="center"?("c"+r.src.idx):
+("h"+r.src.seat+"_"+canonIdx(r.src))]=1;});
+function knownLocations(v){
+var seen={},n=0;
+Object.keys(mem.center).forEach(function(k){
+if(mem.center[k]===v&&!revealedKeys["c"+k]){seen["c"+k]=1;n++;}});
+for(var seat=0;seat<g.hands.length;seat++){
+if(seat===seatIdx)continue;
+var len=handLen(seat),idxs={};
+Object.keys(mem.hand).forEach(function(k){
+var parts=k.split("_");if(+parts[0]!==seat)return;
+var idx=parts[1]==="min"?+parts[2]:len-1-(+parts[2]);
+if(idx>=0&&idx<len)idxs[idx]=mem.hand[k];});
+if(mem.extreme[seat+"_min"]!=null)idxs[0]=mem.extreme[seat+"_min"];
+if(mem.extreme[seat+"_max"]!=null&&len>0)idxs[len-1]=mem.extreme[seat+"_max"];
+Object.keys(idxs).forEach(function(idx){
+if(idxs[idx]===v&&!revealedKeys["h"+seat+"_"+idx])n++;});}
+return n;}
+function unknownCopies(v){
+if(collected[v])return 0;
+/* Revealed cards in my own hand are already counted in revealedCount,
+   so only my unrevealed copies are subtracted separately. */
+var ownUnrevealed=(ownCounts[v]||0)-(revealedOwn[v]||0);
+return 3-(revealedCount[v]||0)-ownUnrevealed-knownLocations(v);}
+function bounds(s){
+var lo=1,hi=12;
+if(s.kind!=="hand"||s.seat===seatIdx)return[lo,hi];
+var seat=s.seat,len=handLen(seat),idx=canonIdx(s),obs={};
+Object.keys(mem.hand).forEach(function(k){
+var parts=k.split("_");if(+parts[0]!==seat)return;
+var j=parts[1]==="min"?+parts[2]:len-1-(+parts[2]);
+if(j>=0&&j<len)obs[j]=mem.hand[k];});
+if(mem.extreme[seat+"_min"]!=null)obs[0]=mem.extreme[seat+"_min"];
+if(mem.extreme[seat+"_max"]!=null&&len>0)obs[len-1]=mem.extreme[seat+"_max"];
+Object.keys(obs).forEach(function(j){j=+j;
+if(j<idx&&obs[j]>lo)lo=obs[j];
+if(j>idx&&obs[j]<hi)hi=obs[j];});
+return[lo,hi];}
+function possible(s,v){
+var kv=known(s);
+if(kv!=null)return kv===v;
+if(unknownCopies(v)<=0)return false;
+var b=bounds(s);return v>=b[0]&&v<=b[1];}
+var myTeam=teamOf(seatIdx),myTrios=teamTrios(myTeam);
+function valuePriority(v){
+if(collected[v])return -999;
+if(v===7)return 100; /* instant win in every mode */
+var teams=H.settings.team?H.settings.total/2:H.settings.total,oppNeed=false,oppClose=false;
+for(var t=0;t<teams;t++){if(t===myTeam)continue;var tr=teamTrios(t);
+if(tr.length>=2)oppClose=true;
+if(tr.some(function(x){return LINKS[x].indexOf(v)>=0;}))oppNeed=true;}
+if(H.settings.mode==="advanced"){
+if(myTrios.some(function(x){return LINKS[x].indexOf(v)>=0;}))return 95;
+if(oppNeed)return 82; /* collecting it also denies their linked win */
+return LINKS[v].length?46:20;}
+if(myTrios.length>=2)return 90;
+return 30+myTrios.length*10+(oppClose?6:0);}
+function guessScore(s,v){
+if(known(s)===v)return 1000;
+if(!possible(s,v))return -999;
+var score;
+if(s.kind==="center")score=34-Math.abs(v-6.5)*2;
+else if(s.side==="min")score=60-v*4;
+else score=12+v*4;
+var b=bounds(s);
+if(b[0]>1)score+=Math.max(0,14-(v-b[0])*3);
+if(b[1]<12)score+=Math.max(0,14-(b[1]-v)*3);
+if(s.kind==="hand"&&teamOf(s.seat)!==myTeam)score+=3;
+score+=Math.random()*(H.settings.diff==="hard"?14:2);
+return score;}
+function bestGuess(v){
+var best=null,bestScore=-999;
+srcs.forEach(function(s){var sc=guessScore(s,v);
+if(sc>bestScore){bestScore=sc;best=s;}});
+return bestScore<=-999?null:best;}
 var choice=null;
 if(g.revealed.length){
 var v=g.revealed[0].value;
 var sure=srcs.filter(function(s){return known(s)===v;});
-choice=sure.length?pick(sure):guessFor(v);}
+var guess=bestGuess(v);
+if(sure.length&&g.revealed.length===1&&guess&&known(guess)!==v&&
+sure.every(function(s){return s.kind==="hand"&&s.seat===seatIdx;})){
+choice=guess; /* probe first; a miss reveals less than my own extreme */
+}else if(sure.length)choice=pick(sure);
+else if(guess)choice=guess;
 else{
-var counts={},byVal={};
-srcs.forEach(function(s){var kv=known(s);if(kv!=null){
-counts[kv]=(counts[kv]||0)+1;(byVal[kv]=byVal[kv]||[]).push(s);}});
-var bestV=null,bestC=1;
-Object.keys(counts).forEach(function(v){if(counts[v]>bestC){bestC=counts[v];bestV=v;}});
-if(bestV!=null)choice=pick(byVal[bestV]);
+/* No reachable copy: explore an unknown card instead of passing safely,
+   so the table keeps learning and the game cannot cycle forever. */
+var unknownSrcs=srcs.filter(function(s){return known(s)==null;});
+if(unknownSrcs.length)choice=pick(unknownSrcs);
 else{
-var unknown2=srcs.filter(function(s){return known(s)==null;});
-var extremes=unknown2.filter(function(s){return s.kind==="hand";});
-choice=extremes.length&&Math.random()<0.8?pick(extremes):
-(unknown2.length?pick(unknown2):pick(srcs));}}
+var safe=srcs.filter(function(s){var kv=known(s);return kv!=null&&kv!==v;});
+choice=safe.length?pick(safe):pick(srcs);}}}
+else{
+/* Known groups, deduplicated by physical card. */
+var groups={};
+srcs.forEach(function(s){var kv=known(s);if(kv==null)return;
+var key=s.kind==="center"?("c"+s.idx):("h"+s.seat+"_"+canonIdx(s));
+var gr=groups[kv]=groups[kv]||{value:kv,srcs:[],keys:{}};
+if(!gr.keys[key]){gr.keys[key]=1;gr.srcs.push(s);}});
+function potentialBehind(val){
+/* Slots behind a known extreme of this value: flipping that extreme
+   exposes the next card, which may also be this value. */
+var slots={};
+for(var seat=0;seat<g.hands.length;seat++){
+if(seat===seatIdx)continue;
+var len=handLen(seat);if(len<=2)continue;
+var obs={};
+Object.keys(mem.hand).forEach(function(k){
+var parts=k.split("_");if(+parts[0]!==seat)return;
+var j=parts[1]==="min"?+parts[2]:len-1-(+parts[2]);
+if(j>=0&&j<len)obs[j]=mem.hand[k];});
+if(mem.extreme[seat+"_min"]!=null)obs[0]=mem.extreme[seat+"_min"];
+if(mem.extreme[seat+"_max"]!=null)obs[len-1]=mem.extreme[seat+"_max"];
+if(obs[0]===val)for(var i=1;i<len-1;i++){
+if(obs[i]!=null){if(obs[i]===val)slots[seat+"_"+i]=1;else break;}
+else slots[seat+"_"+i]=1;}
+if(obs[len-1]===val)for(var j2=len-2;j2>0;j2--){
+if(obs[j2]!=null){if(obs[j2]===val)slots[seat+"_"+j2]=1;else break;}
+else slots[seat+"_"+j2]=1;}}
+return Object.keys(slots).length;}
+var bestFirst=null,bestFirstScore=-1e9;
+Object.keys(groups).forEach(function(k){var gr=groups[k],val=gr.value;
+var ownExtreme=gr.srcs.filter(function(s){
+return s.kind==="hand"&&s.seat===seatIdx;}).length;
+/* Own copies only help if they sit in a run at an extreme of my hand. */
+var myHand=g.hands[seatIdx],runMin=0,runMax=0;
+while(runMin<myHand.length&&myHand[runMin]===val)runMin++;
+while(runMax<myHand.length&&myHand[myHand.length-1-runMax]===val)runMax++;
+var ownExtra=0;
+if(runMin>0)ownExtra+=runMin-1;
+if(runMax>0&&runMin<myHand.length)ownExtra+=runMax-1;
+ownExtra=Math.min(ownExtra,Math.max(0,(ownCounts[val]||0)-ownExtreme));
+var possibleCount=srcs.filter(function(s){
+return known(s)==null&&possible(s,val);}).length;
+var reachable=gr.srcs.length+ownExtra+
+Math.min(Math.max(0,unknownCopies(val)),possibleCount+potentialBehind(val));
+if(reachable<3)return; /* cannot complete this trio this turn */
+var count=gr.srcs.length;
+var hasUnknown=srcs.some(function(s){return known(s)==null;});
+if(count<2&&valuePriority(val)<80&&hasUnknown)return;
+var score=valuePriority(val)+count*42+(count>=3?60:0);
+if(score>bestFirstScore){bestFirstScore=score;bestFirst=gr;}});
+if(bestFirst)choice=pick(bestFirst.srcs);
+else{
+/* Explore: prefer unknown extremes (they also teach the table bounds),
+   biased toward values this bot wants and already knows copies of. */
+var bestExplore=null,bestExploreScore=-1e9;
+srcs.forEach(function(s){if(known(s)!=null)return;
+var b=bounds(s),score=s.kind==="center"?26:38;
+for(var val=b[0];val<=b[1];val++){
+if(collected[val]||unknownCopies(val)<=0)continue;
+var knownOfVal=groups[val]?groups[val].srcs.length:0;
+var sideFit=s.kind==="center"?(val>=4&&val<=9?8:0):
+(s.side==="min"?(val<=6?10:0):(val>=7?10:0));
+score=Math.max(score,(s.kind==="center"?26:38)+sideFit+
+valuePriority(val)*0.22+knownOfVal*16);}
+score+=Math.random()*(H.settings.diff==="hard"?16:3);
+if(score>bestExploreScore){bestExploreScore=score;bestExplore=s;}});
+choice=bestExplore||pick(srcs);}}
 hostReveal(seatIdx,choice);}
 
 /* ============ host: abort / leave / disconnect ============ */
@@ -505,7 +772,7 @@ function seatDisconnected(idx){
 if(!H)return;var s=H.seats[idx];if(!s||s.bot)return;
 if(H.phase==="lobby"){H.seats.splice(idx,1);syncBots();resetReady();}
 else{s.connected=false;if(H.game&&!H.game.memory[idx])
-H.game.memory[idx]={center:{},extreme:{}};
+H.game.memory[idx]=newMemory();
 logEvent(s.name+" 斷線，由機器人託管（同名可重連接回）。");}
 broadcast();checkCountdown();scheduleBots();checkSwapAuto();}
 
@@ -550,7 +817,7 @@ function tryOpenHostPeer(name,code,attempt){
 var peer=new Peer(PEER_PREFIX+code.toLowerCase());C.peer=peer;
 peer.on("open",function(){
 C.isHost=true;C.solo=false;C.code=code;C.screen="room";C.busy=false;
-newHost(code,name,{total:4,bots:0,mode:"beginner",team:false},false);
+newHost(code,name,{total:4,bots:0,mode:"beginner",team:false,diff:"medium"},false);
 broadcast();});
 peer.on("connection",function(conn){
 conn.on("data",function(d){hostOnData(conn,d);});
@@ -627,7 +894,7 @@ var name=(document.getElementById("nameInput").value||"").trim()||"我";
 C.form.name=name;C.error="";cleanupPeer();
 C.isHost=true;C.solo=true;C.code="單人";C.screen="room";
 newHost("單人",name,{total:C.form.soloTotal,bots:C.form.soloTotal-1,
-mode:C.form.soloMode,team:C.form.soloTeam},true);
+mode:C.form.soloMode,team:C.form.soloTeam,diff:C.form.soloDiff},true);
 H.seats[0].ready=true;
 startGame();}
 function sendIntent(d){
@@ -643,6 +910,7 @@ if(C.form.soloTeam&&n!==4&&n!==6)C.form.soloTeam=false;render();}
 function uiSoloMode(m){C.form.soloMode=m;render();}
 function uiSoloTeam(on){C.form.soloTeam=on;
 if(on&&C.form.soloTotal!==4&&C.form.soloTotal!==6)C.form.soloTotal=4;render();}
+function uiSoloDiff(d){if(DIFFS[d])C.form.soloDiff=d;render();}
 function uiSettings(key,val){if(!C.isHost)return;var p={};p[key]=val;hostSettings(p);}
 function uiBots(delta){if(!C.isHost||!H)return;
 hostSettings({bots:H.settings.bots+delta});}
@@ -673,12 +941,13 @@ return '<details class="rules card"><summary>遊戲規則</summary><ul>'+
 '<li><b>入門模式勝利</b>：收集任意 3 組三重奏，或 7 的三重奏，立即獲勝。</li>'+
 '<li><b>進階相連模式勝利</b>：收集 2 組「相連」三重奏，或 7 的三重奏獲勝。相連對：1-6、2-5、3-4、1-8、2-9、3-10、4-11、5-12（牌角小數字就是相連提示，7 沒有相連）。</li>'+
 '<li><b>組隊模式（4／6 人）</b>：2 人一隊、隊友對面坐，36 張全發、沒有中央牌（4 人各 9 張、6 人各 6 張）。開局每隊秘密各選 1 張同時交換；之後某隊收集三重奏時，其他隊各再秘密交換 1 張。隊友的三重奏合併計算勝利。</li>'+
+'<li><b>機器人難度</b>：簡單幾乎不記翻過的牌、翻牌隨機；中等記得住一部分翻過的牌；困難記住大部分公開位置並用大小範圍與剩餘張數推理；專家完整記住公開資訊，精算 7、相連與阻擋路線。難度全房共用，房主在準備室設定，快速單人則在首頁選；機器人只用自己手牌與公開翻過的牌判斷，不會偷看未公開的牌。</li>'+
 '<li><b>連線</b>：房主建立房間，把房間碼給朋友加入，不用帳號；對局期間房主頁面要保持開啟。有人斷線會由機器人託管，用同名重新加入可接回座位。</li>'+
 '</ul></details>';}
 function segHTML(items,cur,fn){
 return '<div class="seg">'+items.map(function(it){
 return '<button type="button" class="'+(it.v===cur?"on":"")+'" '+(it.dis?"disabled":"")+
-' onclick="'+fn+'('+JSON.stringify(it.v)+')">'+it.label+"</button>";}).join("")+"</div>";}
+" onclick='"+fn+"("+JSON.stringify(it.v)+")'>"+it.label+"</button>";}).join("")+"</div>";}
 function renderHome(){
 var f=C.form;
 var totalItems=[3,4,5,6].map(function(n){return{v:n,label:n+" 人"};});
@@ -692,11 +961,13 @@ return '<div class="banner"><h1>回憶三重奏</h1><div class="en">TRIO</div>'+
 '<input type="text" id="nameInput" maxlength="12" placeholder="輸入名字" value="'+esc(f.name)+'"></div>'+
 '<div class="home-grid">'+
 '<div class="card"><h2>開房間 / 快速單人</h2>'+
-'<p class="muted small" style="margin:0;line-height:1.65">建立房間後把房間碼給朋友加入；人數、機器人與模式在準備室設定。或直接快速單人測試，機器人補滿。</p>'+
+'<p class="muted small" style="margin:0;line-height:1.65">建立房間後把房間碼給朋友加入；人數、機器人、難度與模式在準備室設定。或直接快速單人測試，機器人補滿。</p>'+
 '<button class="btn primary home-btn" '+(C.busy?"disabled":"")+' onclick="createRoom()">建立房間</button>'+
 '<label class="fld">快速單人：總人數</label>'+segHTML(totalItems,f.soloTotal,"uiSoloTotal")+
 '<label class="fld">勝利模式</label>'+segHTML(modeItems,f.soloMode,"uiSoloMode")+
 '<label class="fld">組隊</label>'+segHTML(teamItems,f.soloTeam,"uiSoloTeam")+
+'<label class="fld">機器人難度</label>'+segHTML(DIFF_ITEMS,f.soloDiff,"uiSoloDiff")+
+'<p class="note">'+esc(diffCfgOf(f.soloDiff).desc)+"</p>"+
 (f.soloTeam?'<p class="note">組隊模式：隊友是機器人，開局與對方隊收集三重奏時要秘密交換 1 張手牌。</p>':"")+
 '<button class="btn teal home-btn" '+(C.busy?"disabled":"")+' onclick="startSolo()">快速單人開始（機器人補位）</button></div>'+
 '<div class="card"><h2>加入房間</h2>'+
@@ -710,7 +981,7 @@ function seatBadges(v,i){
 var s=v.seats[i],b="";
 if(i===v.myIdx)b+='<span class="badge">你</span>';
 if(s.host)b+='<span class="badge">房主</span>';
-if(s.bot)b+='<span class="badge">機器人</span>';
+if(s.bot)b+='<span class="badge">機器人・'+diffLabel(v.settings.diff)+"</span>";
 if(s.team!=null)b+='<span class="badge" style="background:'+TEAM_COLORS[s.team]+
 ';color:#fff;border-color:transparent">'+TEAM_NAMES[s.team]+"</span>";
 if(v.phase==="lobby"&&!s.bot)b+=s.ready?'<span class="badge readyb">已準備</span>':
@@ -759,7 +1030,8 @@ controls+='<button class="btn danger" onclick="uiConfirm(\'leave\')">'+
 return '<div class="actionbar"><div class="roomline">'+
 (v.solo?"<span>快速單人測試</span>":
 '<span>房間碼 <span class="roomcode">'+esc(v.code)+"</span></span>")+
-"<span>"+v.settings.total+" 人・"+modeText(v)+"</span>"+
+"<span>"+v.settings.total+" 人・"+modeText(v)+
+"・機器人難度："+diffLabel(v.settings.diff)+"</span>"+
 (v.solo?"":"<span>房主頁面需保持開啟</span>")+"</div>"+
 '<div class="phase">'+phaseTitle(v)+"</div>"+
 '<div class="instr">'+esc(instruction(v))+"</div>"+
@@ -782,10 +1054,15 @@ segHTML([{v:"beginner",label:"入門：3 組或 7"},{v:"advanced",label:"進階�
 s.mode,"uiSettingsMode")+
 '<label class="fld">組隊</label>'+
 segHTML([{v:false,label:"個人戰"},{v:true,label:"組隊（4／6 人）"}],s.team,"uiSettingsTeam")+
+'<label class="fld">機器人難度（全房共用）</label>'+
+segHTML(DIFF_ITEMS,s.diff,"uiSettingsDiff")+
+'<p class="note">'+esc(diffCfgOf(s.diff).desc)+"</p>"+
 '<p class="note">改設定、有人加入或離開時，全員準備狀態會重置，倒數也會停止。</p>';
 }else{
 html+='<p style="line-height:1.9;margin:0">'+s.total+" 人・機器人 "+s.bots+" 位<br>"+
-modeText(v)+'<br><span class="muted">等房主設定完成後按「準備」。</span></p>';}
+modeText(v)+"・機器人難度："+diffLabel(s.diff)+
+'<br><span class="muted">'+esc(diffCfgOf(s.diff).desc)+
+'<br>等房主設定完成後按「準備」。</span></p>';}
 html+='</div><div class="card"><h2><span class="step-tag">步驟 2</span>座位與準備（'+
 v.seats.length+" / "+s.total+"）</h2>";
 v.seats.forEach(function(seat,i){
@@ -801,6 +1078,7 @@ return html;}
 function uiSettingsTotal(n){uiSettings("total",n);}
 function uiSettingsMode(m){uiSettings("mode",m);}
 function uiSettingsTeam(on){uiSettings("team",on);}
+function uiSettingsDiff(d){uiSettings("diff",d);}
 
 /* ============ render: game ============ */
 function revealedKeys(v){var k={};
