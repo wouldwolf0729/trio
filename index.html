@@ -292,6 +292,7 @@ padding:13px 18px 13px 13px;box-shadow:0 4px 12px rgba(60,25,0,.3);min-height:64
 background:linear-gradient(160deg,#8e24aa,#57124d);display:flex;align-items:center;
 justify-content:center;font-weight:900;font-size:1.15rem}
 .act-pill b{display:block;font-size:1.05rem;line-height:1.3}
+.act-short{display:none}
 .act-pill small{display:block;font-size:.82rem;line-height:1.45;opacity:.85;font-weight:700}
 .act-pill:disabled{opacity:.55;cursor:not-allowed}
 .act-pill.gold{background:#ffd54f;border-color:#fff3c4;color:#4a2c00}
@@ -392,101 +393,99 @@ scroll-margin-top:calc(var(--ab-h) + 10px)}
 .actionbar .controls{margin-top:7px}
 .actionbar .controls .btn{min-height:38px;padding:7px 14px}
 .table{margin-top:10px}}
-/* ===== 手機直式：縮小版電腦牌桌（左玩家列｜中央牌陣｜右行動欄，底部自己手牌） =====
-   電腦版（>900px）與手機橫式矮螢幕的既有版面不變；聊天與筆記仍在牌桌下方。 */
-@media(min-width:641px) and (max-width:900px) and (min-height:521px){
-/* 平板直式同樣維持三欄牌桌，只是各欄比電腦版窄 */
-.table{padding:12px}
-.table-grid{grid-template-columns:196px minmax(0,1fr) 186px;gap:12px}
-.table-grid>*{min-width:0}
-.players-col{display:block}
-.players-col .mini-backs{display:none}
-.p-row{padding:8px 7px;gap:8px}
-.p-row .avatar{width:34px;height:34px;font-size:.95rem}
-.p-name{white-space:normal;overflow-wrap:break-word}
-.p-status{font-size:.85em}
-.act-col{gap:10px}
-.act-pill{padding:11px 14px 11px 11px;min-height:60px;gap:10px}
-.act-pill .ic{width:36px;height:36px;font-size:1.05rem}
-.act-pill b{font-size:.98rem}
-.act-pill small{font-size:.78rem}
-.table .center-grid .pcard,.table .slot-empty{width:60px;height:86px}
-.table .center-grid .pcard .num{font-size:1.95rem}
-.hand-panel .pcard{width:76px;height:108px}
-.hand-panel .pcard .num{font-size:2.45rem}}
+/* ===== 手機直式：BGA 式牌桌（頂薄玩家列｜薄提示｜中央牌陣滿寬｜底部手牌＋小藥丸行動）
+   無左欄、不橫溢；電腦版（>640px）版面不變，聊天與筆記仍在牌桌下方。 */
 @media(max-width:640px){
-/* 頂部精簡：置頂列收緊，牌桌盡量同屏 */
-.actionbar{padding:7px 9px}
-.actionbar .roomline{font-size:.72rem;gap:4px;line-height:1.3}
-.actionbar .phase{font-size:.92rem;margin-top:2px}
-.actionbar .instr{font-size:.8rem;line-height:1.38}
-.actionbar .last-action{font-size:.78rem;line-height:1.4;padding:5px 8px;margin-top:5px}
-.table{margin-top:8px;padding:8px;border-radius:16px}
-.table-grid{grid-template-columns:30% minmax(0,1fr) 23%;gap:6px}
-.table-grid>*{min-width:0}
-/* 左：窄玩家列，名字橫排、狀態換到下一行，不逐字直排 */
-.players-col{display:block}
+.wrap{padding:6px 6px 36px}
+.actionbar{padding:6px 8px;margin-top:4px;border-radius:12px}
+.actionbar .roomline{font-size:.7rem;gap:4px;line-height:1.3}
+.actionbar .roomcode{font-size:.92rem}
+.actionbar .copy-btn{min-height:25px;padding:1px 7px;font-size:.7rem}
+.actionbar .corner-btns .btn{min-height:27px;padding:2px 7px;font-size:.72rem}
+.actionbar .phase{font-size:.92rem;margin-top:3px;line-height:1.25}
+.actionbar .round-badge{padding:1px 8px;margin-right:7px;border-radius:9px}
+.actionbar .round-badge small{font-size:.58rem}
+.actionbar .round-badge b{font-size:.92rem}
+.actionbar .instr{font-size:.79rem;line-height:1.38;margin-top:2px}
+.actionbar .last-action{font-size:.76rem;line-height:1.38;padding:5px 8px;margin-top:5px;border-radius:10px}
+.actionbar .la-tag{font-size:.7rem;padding:0 8px;margin-right:6px}
+.actionbar .controls{margin-top:6px}
+.actionbar .controls .btn{min-height:36px;padding:6px 14px}
+.table{display:flex;flex-direction:column;gap:7px;margin-top:8px;padding:7px;border-radius:16px}
+.table-grid{display:contents}
+.players-col{order:1;display:grid;grid-template-columns:1fr 1fr;gap:5px;min-width:0}
 .players-col .mini-backs,.players-col .p-hint{display:none}
-.p-row{display:block;padding:6px 5px;border-radius:11px;margin-bottom:5px}
-.p-row .avatar{display:inline-flex;vertical-align:middle;margin-right:5px;
-width:26px;height:26px;font-size:.82rem;border-width:1.5px}
-.p-main{display:contents}
-.score-pill{position:static;transform:none;vertical-align:middle;font-size:.78rem;
-padding:2px 8px 2px 3px;gap:4px;white-space:nowrap}
-.score-pill .mini{width:15px;height:20px;font-size:.6rem;border-radius:3px}
-.p-name{font-size:.84rem;margin-top:3px;line-height:1.3;
-white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:break-word}
-.p-status{display:block;font-size:.68rem;font-weight:700;opacity:.9}
-.p-meta{font-size:.68rem;line-height:1.4;overflow-wrap:break-word}
-.p-meta .meta-count,.p-meta.bot{display:none}
-.p-trios{margin-top:2px}
-.p-trios .trio-chip{font-size:.72rem;padding:1px 7px 1px 3px;margin:1px 2px 1px 0}
-/* 中：訊息泡泡、已翻開區、中央牌陣 */
-.msg-bubble{font-size:.82rem;line-height:1.45;padding:7px 9px;
-border-radius:14px;margin-bottom:8px}
-.board-area{padding:8px 6px;border-radius:13px;border-width:2px}
-.board-area h3{font-size:.78rem;line-height:1.4;margin-bottom:6px}
-.revealed-row{gap:6px;flex-wrap:nowrap}
+.p-row{display:flex;align-items:center;gap:6px;min-width:0;min-height:42px;
+padding:5px 7px;margin:0;border-radius:11px;background:var(--board-bg)}
+.p-row .avatar{width:27px;height:27px;font-size:.84rem;border-width:1.5px;margin:0}
+.p-main{display:flex;align-items:center;gap:5px;flex:1 1 auto;min-width:0;padding:0}
+.p-name{order:1;flex:1 1 auto;min-width:0;margin:0;font-size:.86rem;line-height:1.25;
+white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p-status{display:none}
+.score-pill{order:2;position:static;transform:none;flex:0 0 auto;white-space:nowrap;
+font-size:.76rem;padding:2px 8px 2px 3px;gap:4px}
+.score-pill .mini{width:14px;height:19px;font-size:.58rem;border-radius:3px}
+.p-meta{display:none}
+.p-trios{order:3;flex:0 1 auto;margin:0;overflow:hidden;white-space:nowrap}
+.p-trios .trio-chip{font-size:.68rem;padding:1px 7px 1px 4px;margin:0}
+.p-trios .trio-chip .dots{display:none}
+.p-trios .trio-chip:nth-child(n+2){display:none}
+.center-col{order:2;min-width:0}
+.msg-bubble{font-size:.8rem;line-height:1.4;padding:6px 10px;border-radius:13px;margin:0 auto 6px}
+.board-area{padding:7px 8px;border-radius:13px;border-width:2px}
+.board-area h3{font-size:.76rem;line-height:1.35;margin-bottom:5px}
+.revealed-row{gap:8px;flex-wrap:nowrap}
 .revealed-item{gap:3px;flex:1 1 0;min-width:0;align-items:center}
-.board-area .pcard.small,.board-area .revealed-empty{width:40px;height:57px;border-radius:7px}
-.board-area .pcard.small .num{font-size:1.25rem}
-.board-area .pcard.small .corner{min-width:14px;height:14px;font-size:.56rem;top:2px;left:2px}
-.board-area .pcard.small .corner.br{top:auto;left:auto;bottom:2px;right:2px}
-.board-area .revealed-src{font-size:.66rem;max-width:100%;line-height:1.3}
-.center-title{font-size:.84rem;margin:10px 0 4px;line-height:1.4}
-.center-grid{gap:6px;padding:4px 0 0}
-.table .center-grid .pcard,.table .slot-empty{width:44px;height:63px;border-radius:8px}
-.table .center-grid .pcard .num{font-size:1.45rem}
+.board-area .pcard.small,.board-area .revealed-empty{width:min(17vw,58px);height:auto;aspect-ratio:5/7;border-radius:8px}
+.board-area .pcard.small .num{font-size:1.55rem}
+.board-area .pcard.small .corner{min-width:15px;height:15px;font-size:.6rem;top:3px;left:3px}
+.board-area .pcard.small .corner.br{top:auto;left:auto;bottom:3px;right:3px}
+.board-area .revealed-src{font-size:.68rem;max-width:100%;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.center-title{font-size:.83rem;margin:9px 0 3px;line-height:1.35}
+.center-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(52px,1fr));
+gap:6px;padding:4px 0 0;justify-items:center}
+.center-grid>*{width:100%;max-width:68px;min-width:0}
+.center-grid .plain-card{display:block}
+.table .center-grid .pcard,.table .slot-empty{width:100%;max-width:68px;height:auto;aspect-ratio:5/7;border-radius:9px}
+.table .center-grid .pcard .num{font-size:1.8rem}
 .table .center-grid .pcard .corner{min-width:16px;height:16px;font-size:.62rem;top:3px;left:3px}
 .table .center-grid .pcard .corner.br{top:auto;left:auto;bottom:3px;right:3px}
 .table .slot-empty{font-size:.7rem}
-/* 右：行動欄，藥丸改直式小卡，圖示在上、文字橫排置中 */
-.act-col{gap:8px}
-.act-pill{flex-direction:column;justify-content:center;text-align:center;
-gap:5px;padding:9px 5px;min-height:78px;border-radius:18px;border-width:2.5px}
-.act-pill .ic{width:32px;height:32px;border-radius:10px;font-size:1rem}
-.act-pill b{font-size:.82rem;line-height:1.35;overflow-wrap:break-word}
+.hand-panel{order:3;margin:0;padding:9px 8px;border-radius:14px}
+.hand-panel h2{font-size:.94rem}
+.hand-panel .hand-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(50px,1fr));
+gap:6px;padding:6px 0 0;justify-items:center}
+.hand-card{width:100%;max-width:64px;min-width:0;gap:4px}
+.hand-panel .plain-card{display:block;width:100%}
+.hand-panel .pcard{width:100%;max-width:64px;height:auto;aspect-ratio:5/7;border-radius:10px}
+.hand-panel .pcard .num{font-size:1.95rem}
+.hand-panel .hand-tag{font-size:.68rem;padding:0 7px;white-space:nowrap}
+.act-col{order:4;display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:6px}
+.act-pill{flex-direction:column;justify-content:center;text-align:center;min-width:0;
+gap:3px;padding:6px 4px;min-height:64px;border-radius:20px;border-width:2.5px}
+.act-pill .ic{width:25px;height:25px;border-radius:9px;font-size:.9rem}
+.act-txt{flex:0 1 auto;min-width:0;max-width:100%}
+.act-long{display:none}
+.act-short{display:inline}
+.act-pill b{font-size:.76rem;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .act-pill small{display:none}
-/* 底：自己手牌整寬 */
-.hand-panel{margin-top:10px;padding:11px 9px;border-radius:14px}
-.hand-panel h2{font-size:.98rem}
-.hand-panel .hand-row{gap:7px}
-.hand-panel .pcard{width:56px;height:80px;border-radius:10px}
-.hand-panel .pcard .num{font-size:1.85rem}
-.hand-panel .hand-tag{font-size:.68rem;padding:0 7px}}
+.act-pill.target-act small{display:block;font-size:.6rem;line-height:1.25;
+white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 @media(max-width:380px){
-.table-grid{grid-template-columns:30% minmax(0,1fr) 23%;gap:5px}
-.table .center-grid .pcard,.table .slot-empty{width:40px;height:57px}
-.table .center-grid .pcard .num{font-size:1.3rem}
-.board-area .pcard.small,.board-area .revealed-empty{width:34px;height:49px}
-.board-area .pcard.small .num{font-size:1.05rem}
-.p-row{padding:5px 4px}
-.p-row .avatar{width:23px;height:23px;font-size:.74rem;margin-right:4px}
+.players-col{gap:4px}
+.p-row{gap:5px;padding:4px 6px;min-height:40px}
+.p-row .avatar{width:24px;height:24px;font-size:.76rem}
 .p-name{font-size:.8rem}
-.act-pill{min-height:72px;padding:8px 4px}
-.act-pill b{font-size:.78rem}
-.hand-panel .pcard{width:51px;height:73px}
-.hand-panel .pcard .num{font-size:1.65rem}}
+.score-pill{font-size:.7rem;padding:2px 6px 2px 3px}
+.board-area .pcard.small .num{font-size:1.35rem}
+.center-grid{grid-template-columns:repeat(auto-fit,minmax(46px,1fr));gap:5px}
+.table .center-grid .pcard .num{font-size:1.55rem}
+.hand-panel .hand-row{grid-template-columns:repeat(auto-fit,minmax(44px,1fr));gap:5px}
+.hand-panel .pcard .num{font-size:1.7rem}
+.act-col{grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:5px}
+.act-pill{gap:2px;padding:5px 3px;min-height:60px}
+.act-pill .ic{width:23px;height:23px;font-size:.84rem;border-radius:8px}
+.act-pill b{font-size:.72rem}}
 </style>
 </head>
 <body>
@@ -1856,34 +1855,34 @@ var tExhausted=tRev>=tCount;
 var swapMine=v.phase==="swap"&&v.swapTeams.indexOf(v.seats[v.myIdx].team)>=0;
 html+='<div class="act-col">';
 if(v.phase==="play"){
-html+='<button class="act-pill" '+((myTurn&&!tExhausted&&tCount>0)?"":"disabled")+
-' onclick="uiFlipSide(\'min\')"><span class="ic">小</span><span><b>翻'+
-esc(tSeat.name)+"的最小牌</b><small>"+
-(myTurn?"目標手牌 "+tCount+" 張，翻出最小的一張":"等 "+esc(v.seats[v.turn].name)+" 行動")+
+html+='<button class="act-pill target-act" '+((myTurn&&!tExhausted&&tCount>0)?"":"disabled")+
+' onclick="uiFlipSide(\'min\')"><span class="ic">小</span><span class="act-txt"><b><span class="act-long">翻'+
+esc(tSeat.name)+'的最小牌</span><span class="act-short">翻最小</span></b><small>'+
+(myTurn?"目標 "+esc(tSeat.name)+"・"+tCount+" 張":"等 "+esc(v.seats[v.turn].name)+" 行動")+
 "</small></span></button>";
-html+='<button class="act-pill" '+((myTurn&&!tExhausted&&tCount>0)?"":"disabled")+
-' onclick="uiFlipSide(\'max\')"><span class="ic">大</span><span><b>翻'+
-esc(tSeat.name)+"的最大牌</b><small>"+
-(myTurn?"目標手牌 "+tCount+" 張，翻出最大的一張":"等 "+esc(v.seats[v.turn].name)+" 行動")+
+html+='<button class="act-pill target-act" '+((myTurn&&!tExhausted&&tCount>0)?"":"disabled")+
+' onclick="uiFlipSide(\'max\')"><span class="ic">大</span><span class="act-txt"><b><span class="act-long">翻'+
+esc(tSeat.name)+'的最大牌</span><span class="act-short">翻最大</span></b><small>'+
+(myTurn?"目標 "+esc(tSeat.name)+"・"+tCount+" 張":"等 "+esc(v.seats[v.turn].name)+" 行動")+
 "</small></span></button>";
 if(!v.settings.team)
 html+='<button class="act-pill gold" '+(myTurn?"":"disabled")+
-' onclick="uiScrollTo(\'centerArea\')"><span class="ic">中</span><span><b>翻中央牌</b>'+
+' onclick="uiScrollTo(\'centerArea\')"><span class="ic">中</span><span class="act-txt"><b><span class="act-long">翻中央牌</span><span class="act-short">翻中央</span></b>'+
 "<small>點中央任一張蓋牌翻開</small></span></button>";
 }else if(v.phase==="swap"){
 html+='<button class="act-pill gold" onclick="uiScrollTo(\'myHandArea\')">'+
-'<span class="ic">換</span><span><b>秘密交換手牌</b><small>'+
+'<span class="ic">換</span><span class="act-txt"><b><span class="act-long">秘密交換手牌</span><span class="act-short">交換手牌</span></b><small>'+
 (swapMine?(v.mySwapSel!=null?"已選第 "+(v.mySwapSel+1)+" 張，點下方手牌可改選":
 "點下方你的手牌選 1 張與隊友交換"):"等其他隊交換完成")+
 "</small></span></button>";
 }else if(v.phase==="over"){
 if(C.isHost)html+='<button class="act-pill gold" onclick="uiConfirm(\'rematch\')">'+
-'<span class="ic">再</span><span><b>回準備室再開一局</b>'+
+'<span class="ic">再</span><span class="act-txt"><b><span class="act-long">回準備室再開一局</span><span class="act-short">再開一局</span></b>'+
 "<small>上一場動態與標記會清除</small></span></button>";
-else html+='<button class="act-pill" disabled><span class="ic">等</span><span>'+
-"<b>等房主再開一局</b><small>遊戲結束</small></span></button>";}
+else html+='<button class="act-pill" disabled><span class="ic">等</span><span class="act-txt">'+
+"<b><span class=\"act-long\">等房主再開一局</span><span class=\"act-short\">等房主</span></b><small>遊戲結束</small></span></button>";}
 html+='<button class="act-pill" onclick="uiScrollTo(\'linkArea\')">'+
-'<span class="ic">連</span><span><b>相連對照</b><small>點牌面看技能／效果</small></span></button>';
+'<span class="ic">連</span><span class="act-txt"><b>相連對照</b><small>點牌面看技能／效果</small></span></button>';
 html+="</div></div>";
 /* ---- 底部自己手牌大張 ---- */
 html+='<div class="hand-panel" id="myHandArea"><h2>你的手牌（'+v.myHand.length+
