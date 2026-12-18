@@ -392,6 +392,101 @@ scroll-margin-top:calc(var(--ab-h) + 10px)}
 .actionbar .controls{margin-top:7px}
 .actionbar .controls .btn{min-height:38px;padding:7px 14px}
 .table{margin-top:10px}}
+/* ===== 手機直式：縮小版電腦牌桌（左玩家列｜中央牌陣｜右行動欄，底部自己手牌） =====
+   電腦版（>900px）與手機橫式矮螢幕的既有版面不變；聊天與筆記仍在牌桌下方。 */
+@media(min-width:641px) and (max-width:900px) and (min-height:521px){
+/* 平板直式同樣維持三欄牌桌，只是各欄比電腦版窄 */
+.table{padding:12px}
+.table-grid{grid-template-columns:196px minmax(0,1fr) 186px;gap:12px}
+.table-grid>*{min-width:0}
+.players-col{display:block}
+.players-col .mini-backs{display:none}
+.p-row{padding:8px 7px;gap:8px}
+.p-row .avatar{width:34px;height:34px;font-size:.95rem}
+.p-name{white-space:normal;overflow-wrap:break-word}
+.p-status{font-size:.85em}
+.act-col{gap:10px}
+.act-pill{padding:11px 14px 11px 11px;min-height:60px;gap:10px}
+.act-pill .ic{width:36px;height:36px;font-size:1.05rem}
+.act-pill b{font-size:.98rem}
+.act-pill small{font-size:.78rem}
+.table .center-grid .pcard,.table .slot-empty{width:60px;height:86px}
+.table .center-grid .pcard .num{font-size:1.95rem}
+.hand-panel .pcard{width:76px;height:108px}
+.hand-panel .pcard .num{font-size:2.45rem}}
+@media(max-width:640px){
+/* 頂部精簡：置頂列收緊，牌桌盡量同屏 */
+.actionbar{padding:7px 9px}
+.actionbar .roomline{font-size:.72rem;gap:4px;line-height:1.3}
+.actionbar .phase{font-size:.92rem;margin-top:2px}
+.actionbar .instr{font-size:.8rem;line-height:1.38}
+.actionbar .last-action{font-size:.78rem;line-height:1.4;padding:5px 8px;margin-top:5px}
+.table{margin-top:8px;padding:8px;border-radius:16px}
+.table-grid{grid-template-columns:30% minmax(0,1fr) 23%;gap:6px}
+.table-grid>*{min-width:0}
+/* 左：窄玩家列，名字橫排、狀態換到下一行，不逐字直排 */
+.players-col{display:block}
+.players-col .mini-backs,.players-col .p-hint{display:none}
+.p-row{display:block;padding:6px 5px;border-radius:11px;margin-bottom:5px}
+.p-row .avatar{display:inline-flex;vertical-align:middle;margin-right:5px;
+width:26px;height:26px;font-size:.82rem;border-width:1.5px}
+.p-main{display:contents}
+.score-pill{position:static;transform:none;vertical-align:middle;font-size:.78rem;
+padding:2px 8px 2px 3px;gap:4px;white-space:nowrap}
+.score-pill .mini{width:15px;height:20px;font-size:.6rem;border-radius:3px}
+.p-name{font-size:.84rem;margin-top:3px;line-height:1.3;
+white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:break-word}
+.p-status{display:block;font-size:.68rem;font-weight:700;opacity:.9}
+.p-meta{font-size:.68rem;line-height:1.4;overflow-wrap:break-word}
+.p-meta .meta-count,.p-meta.bot{display:none}
+.p-trios{margin-top:2px}
+.p-trios .trio-chip{font-size:.72rem;padding:1px 7px 1px 3px;margin:1px 2px 1px 0}
+/* 中：訊息泡泡、已翻開區、中央牌陣 */
+.msg-bubble{font-size:.82rem;line-height:1.45;padding:7px 9px;
+border-radius:14px;margin-bottom:8px}
+.board-area{padding:8px 6px;border-radius:13px;border-width:2px}
+.board-area h3{font-size:.78rem;line-height:1.4;margin-bottom:6px}
+.revealed-row{gap:6px;flex-wrap:nowrap}
+.revealed-item{gap:3px;flex:1 1 0;min-width:0;align-items:center}
+.board-area .pcard.small,.board-area .revealed-empty{width:40px;height:57px;border-radius:7px}
+.board-area .pcard.small .num{font-size:1.25rem}
+.board-area .pcard.small .corner{min-width:14px;height:14px;font-size:.56rem;top:2px;left:2px}
+.board-area .pcard.small .corner.br{top:auto;left:auto;bottom:2px;right:2px}
+.board-area .revealed-src{font-size:.66rem;max-width:100%;line-height:1.3}
+.center-title{font-size:.84rem;margin:10px 0 4px;line-height:1.4}
+.center-grid{gap:6px;padding:4px 0 0}
+.table .center-grid .pcard,.table .slot-empty{width:44px;height:63px;border-radius:8px}
+.table .center-grid .pcard .num{font-size:1.45rem}
+.table .center-grid .pcard .corner{min-width:16px;height:16px;font-size:.62rem;top:3px;left:3px}
+.table .center-grid .pcard .corner.br{top:auto;left:auto;bottom:3px;right:3px}
+.table .slot-empty{font-size:.7rem}
+/* 右：行動欄，藥丸改直式小卡，圖示在上、文字橫排置中 */
+.act-col{gap:8px}
+.act-pill{flex-direction:column;justify-content:center;text-align:center;
+gap:5px;padding:9px 5px;min-height:78px;border-radius:18px;border-width:2.5px}
+.act-pill .ic{width:32px;height:32px;border-radius:10px;font-size:1rem}
+.act-pill b{font-size:.82rem;line-height:1.35;overflow-wrap:break-word}
+.act-pill small{display:none}
+/* 底：自己手牌整寬 */
+.hand-panel{margin-top:10px;padding:11px 9px;border-radius:14px}
+.hand-panel h2{font-size:.98rem}
+.hand-panel .hand-row{gap:7px}
+.hand-panel .pcard{width:56px;height:80px;border-radius:10px}
+.hand-panel .pcard .num{font-size:1.85rem}
+.hand-panel .hand-tag{font-size:.68rem;padding:0 7px}}
+@media(max-width:380px){
+.table-grid{grid-template-columns:30% minmax(0,1fr) 23%;gap:5px}
+.table .center-grid .pcard,.table .slot-empty{width:40px;height:57px}
+.table .center-grid .pcard .num{font-size:1.3rem}
+.board-area .pcard.small,.board-area .revealed-empty{width:34px;height:49px}
+.board-area .pcard.small .num{font-size:1.05rem}
+.p-row{padding:5px 4px}
+.p-row .avatar{width:23px;height:23px;font-size:.74rem;margin-right:4px}
+.p-name{font-size:.8rem}
+.act-pill{min-height:72px;padding:8px 4px}
+.act-pill b{font-size:.78rem}
+.hand-panel .pcard{width:51px;height:73px}
+.hand-panel .pcard .num{font-size:1.65rem}}
 </style>
 </head>
 <body>
@@ -1717,19 +1812,19 @@ html+='<div class="p-row'+(i===target?" sel":"")+
 (v.phase==="play"&&v.turn===i?" turn":"")+'" onclick="uiFlipTarget('+i+')" '+
 'title="點選為翻牌目標">'+
 '<span class="avatar" style="background:'+AVATAR_COLORS[i%6]+'">'+esc(seat.name.slice(0,1))+"</span>"+
-'<span class="p-main"><span class="score-pill"><span class="mini">★</span>'+
+'<span class="p-main"><span class="score-pill" title="三重奏組數 | 手牌張數"><span class="mini">★</span>'+
 trios.length+" | "+count+"</span> "+
 '<span class="mini-backs">'+Array(Math.min(count,7)+1).join("<i></i>")+"</span>"+
 '<div class="p-name'+(i===v.myIdx?" me":"")+'">'+esc(seat.name)+
-(status.length?"（"+status.join("・")+"）":"")+"</div>"+
-'<div class="p-meta">手牌 '+count+" 張・三重奏 "+trios.length+" 組・"+
+(status.length?'<span class="p-status">（'+status.join("・")+"）</span>":"")+"</div>"+
+'<div class="p-meta'+(seat.bot?" bot":"")+'"><span class="meta-count">手牌 '+count+" 張・三重奏 "+trios.length+" 組・</span>"+
 (seat.bot?"機器人":(seat.connected?"已連線":"斷線・機器人託管"))+
-(i===target?"・翻牌目標":"")+"</div>"+
+(i===target?'<span class="meta-target">・翻牌目標</span>':"")+"</div>"+
 (trios.length?'<div class="p-trios">'+trios.map(trioChip).join("")+"</div>":"")+
 "</span></div>";});
 html+='<p class="p-meta p-hint" style="margin:8px 4px 0">點玩家列選翻牌目標，再按右邊大按鈕翻他的最小／最大牌；點三重奏標籤看效果。</p></div>';
 /* ---- 中央訊息泡泡 + 牌面區 ---- */
-html+="<div>";
+html+='<div class="center-col">';
 if(v.event)html+='<div class="msg-bubble">'+esc(v.event)+"</div>";
 html+='<div class="board-area" id="revealedArea"><h3>本回合已翻開（三張相同＝收集三重奏）</h3>'+
 '<div class="revealed-row" style="justify-content:center">';
@@ -1892,10 +1987,14 @@ var logNearBottom=!logEl||logEl.scrollTop+logEl.clientHeight>=logEl.scrollHeight
 var logScrollTop=logEl?logEl.scrollTop:0;
 var ph=(C.screen==="room"&&C.view)?C.view.phase:null;
 if((ph==="swap"||ph==="play")&&C.lastPhase!=="swap"&&C.lastPhase!=="play"&&C.lastPhase!=="over")C.note="";
-C.lastPhase=ph;
+/* 進房間或開局時回到頂端，牌桌同屏；局中重新繪製不捲動 */
+var toTop=C.lastScreen!==C.screen||
+((ph==="swap"||ph==="play")&&C.lastPhase!=="swap"&&C.lastPhase!=="play");
+C.lastPhase=ph;C.lastScreen=C.screen;
 app.innerHTML=(C.screen==="home"?renderHome():renderRoom())+modalHTML()+
 (C.toast?'<div class="toast" role="status">'+esc(C.toast)+"</div>":"");
 syncActionBarHeight();
+if(toTop&&!chatFocused)window.scrollTo(0,0);
 var logEl2=document.getElementById("chatLog");
 if(logEl2)logEl2.scrollTop=(logNearBottom||C.chatNew)?logEl2.scrollHeight:logScrollTop;
 C.chatNew=false;
